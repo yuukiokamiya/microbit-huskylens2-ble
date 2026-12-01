@@ -7,113 +7,118 @@
 <style>
   :root {
     --bg: #f5f1ea; --card: #ffffff; --ink: #2a2a33; --sub: #7a7680; --line: #ece6dc;
-    --ok: #22b07d; --ng: #e0475b; --face: #ff7a59; --gaze: #c25cff; --radius: 18px;
+    --ok: #22b07d; --face: #ff7a59; --gaze: #c25cff; --radius: 16px; --gap: 10px;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
   body {
     background: var(--bg); color: var(--ink); overflow: hidden;
     font-family: -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
-    -webkit-tap-highlight-color: transparent;
+    -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
     display: flex; flex-direction: column; height: 100vh; height: 100dvh;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   /* ---------- header ---------- */
-  header { display: flex; align-items: center; gap: 10px 14px; padding: 8px 14px 4px; flex-wrap: wrap; }
-  h1 { font-size: 18px; margin: 0; white-space: nowrap; }
+  header { display: flex; align-items: center; gap: 8px; padding: 8px var(--gap) 4px; flex: none; }
+  h1 { font-size: 17px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .spacer { flex: 1; }
-  .last { font: 11px ui-monospace, Menlo, Consolas, monospace; color: var(--sub); max-width: 260px;
+  .last { font: 11px ui-monospace, Menlo, Consolas, monospace; color: var(--sub); max-width: 240px;
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px;
-          background: #fff; border: 1px solid var(--line); font-size: 13px; white-space: nowrap; }
-  .pill::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #c9c3ba; }
-  .pill.on::before { background: var(--ok); box-shadow: 0 0 0 4px rgba(34,176,125,.18); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
+          background: #fff; border: 1px solid var(--line); font-size: 12px; white-space: nowrap; flex: none; }
+  .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #c9c3ba; }
+  .pill.on::before { background: var(--ok); box-shadow: 0 0 0 3px rgba(34,176,125,.18); }
   .pill.busy::before { background: #f5b82e; animation: blink 1s infinite; }
   @keyframes blink { 50% { opacity: .3; } }
-  button { font: inherit; border: none; border-radius: 12px; padding: 8px 14px; font-size: 14px; font-weight: 700;
-           cursor: pointer; background: var(--ink); color: #fff; touch-action: manipulation; white-space: nowrap; }
+  button { font: inherit; border: none; border-radius: 10px; padding: 7px 12px; font-size: 13px; font-weight: 700;
+           cursor: pointer; background: var(--ink); color: #fff; touch-action: manipulation; white-space: nowrap; flex: none; }
   button.sub { background: #fff; color: var(--ink); border: 1px solid var(--line); }
-  button.small { padding: 5px 10px; font-size: 12px; border-radius: 10px; }
+  button.small { padding: 4px 8px; font-size: 11px; border-radius: 8px; }
   button:active { transform: scale(.97); }
-  .notice { display: none; margin: 2px 14px 4px; padding: 8px 12px; border-radius: 12px; background: #fff4e5;
-            border: 1px solid #ffd9a8; font-size: 13px; line-height: 1.5; }
+  .notice { display: none; margin: 0 var(--gap) 4px; padding: 6px 10px; border-radius: 10px; background: #fff4e5;
+            border: 1px solid #ffd9a8; font-size: 12px; line-height: 1.5; flex: none; }
   .notice.show { display: block; }
 
-  /* ---------- 1画面のグリッド ---------- */
-  main { flex: 1; min-height: 0; display: grid; gap: 10px; padding: 6px 14px 12px;
+  /* ---------- 1画面のグリッド（画面の形で並べ方を変える）---------- */
+  main { flex: 1; min-height: 0; display: grid; gap: var(--gap); padding: 4px var(--gap) var(--gap);
          grid-template-columns: repeat(3, minmax(0, 1fr));
-         grid-template-rows: minmax(0, 1fr) minmax(0, .5fr);
-         grid-template-areas: "face emo gaze" "rec rec cal"; }
-  @media (orientation: portrait) {
-    main { grid-template-columns: repeat(2, minmax(0, 1fr));
-           grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) minmax(0, .45fr);
-           grid-template-areas: "face emo" "gaze cal" "rec rec"; }
+         grid-template-rows: minmax(0, 1fr) minmax(0, .42fr);
+         grid-template-areas: "face emo gaze" "rec rec rec"; }
+  /* 横向きで高さが低い（iPhone の横向きなど）: 4つを横1列に */
+  @media (orientation: landscape) and (max-height: 560px) {
+    main { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr);
+           grid-template-areas: "face emo gaze rec"; }
   }
-  .card { background: var(--card); border-radius: var(--radius); padding: 10px 14px; min-width: 0; min-height: 0;
-          box-shadow: 0 1px 0 var(--line), 0 6px 18px rgba(60,40,20,.05);
-          display: flex; flex-direction: column; overflow: hidden; }
-  .card h2 { font-size: 14px; margin: 0 0 4px; display: flex; align-items: center; gap: 6px; flex: none; }
-  .card h2 .tag { font-size: 10px; font-weight: 600; color: var(--sub); background: var(--bg); padding: 2px 7px; border-radius: 999px; }
-  .card h2 .right { margin-left: auto; display: flex; gap: 6px; align-items: center; font-weight: 500; }
-  .viz { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
-  .viz svg { width: 100%; height: 100%; max-height: 100%; display: block; }
-  .big { font-size: clamp(16px, 3.2vmin, 26px); font-weight: 800; text-align: center; flex: none; line-height: 1.3; }
-  .nums { font-size: 12px; color: var(--sub); text-align: center; flex: none; }
-  .nums b { color: var(--ink); font-size: 13px; }
+  /* 縦向き: 2×2 */
+  @media (orientation: portrait) {
+    main { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+           grid-template-areas: "face emo" "gaze rec"; }
+  }
+  /* スマホ（小さい画面）: すきまや文字を小さく */
+  @media (max-width: 600px), (max-height: 560px) {
+    :root { --gap: 6px; --radius: 12px; }
+    h1 { font-size: 14px; }
+    .last, h1 .hl { display: none; }
+    header { padding-top: 4px; }
+  }
+  .card { background: var(--card); border-radius: var(--radius); padding: 8px 10px; min-width: 0; min-height: 0;
+          box-shadow: 0 1px 0 var(--line), 0 4px 14px rgba(60,40,20,.05);
+          display: flex; flex-direction: column; overflow: hidden; container-type: inline-size; }
+  .card h2 { font-size: 13px; margin: 0 0 2px; display: flex; align-items: center; gap: 5px; flex: none; white-space: nowrap; }
+  .card h2 .tag { font-size: 10px; font-weight: 600; color: var(--sub); background: var(--bg); padding: 1px 6px; border-radius: 999px; }
+  .card h2 .right { margin-left: auto; }
+  @container (max-width: 230px) { .card h2 .tag { display: none; } }
+  .viz { flex: 1; min-height: 40px; display: flex; align-items: center; justify-content: center; }
+  .viz svg { width: 100%; height: 100%; display: block; }
+  .big { font-size: clamp(13px, 3.4vmin, 24px); font-weight: 800; text-align: center; flex: none; line-height: 1.3;
+         white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nums { font-size: 11px; color: var(--sub); text-align: center; flex: none; white-space: nowrap; }
+  .nums b { color: var(--ink); }
 
-  /* 顔の向き */
-  .gauges { display: grid; gap: 3px; flex: none; margin-top: 4px; }
-  .g { display: grid; grid-template-columns: 58px 1fr 40px; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
-  .gt { position: relative; height: 10px; background: var(--bg); border-radius: 999px; }
+  /* 顔の向きのメーター */
+  .gauges { display: grid; gap: 2px; flex: none; margin-top: 2px; }
+  .g { display: grid; grid-template-columns: 46px 1fr 34px; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; }
+  .gt { position: relative; height: 9px; background: var(--bg); border-radius: 999px; }
   .gt::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: #d8d0c4; }
   .gf { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: var(--face); }
   .gv { text-align: right; color: var(--sub); font-variant-numeric: tabular-nums; }
-  .opts { display: flex; gap: 10px; align-items: center; justify-content: center; flex: none; margin-top: 4px; font-size: 12px; color: var(--sub); flex-wrap: wrap; }
-  .opts label { display: inline-flex; gap: 3px; align-items: center; }
+  .opts { display: flex; gap: 2px 10px; align-items: center; justify-content: center; flex: none; margin-top: 3px;
+          font-size: 11px; color: var(--sub); flex-wrap: wrap; }
+  .opts label { display: inline-flex; gap: 3px; align-items: center; white-space: nowrap; }
+  .opts input { margin: 0; }
 
   /* 表情 */
   .emo { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-         border-radius: 14px; transition: background .3s; }
-  .emoFace { font-size: clamp(60px, 16vmin, 140px); line-height: 1.2; }
-  .emo .big { margin-top: 2px; }
+         border-radius: 12px; transition: background .3s; }
+  .emoFace { font-size: clamp(36px, min(42cqw, 20vh), 140px); line-height: 1.2; }
   .pop { animation: pop .35s; }
   @keyframes pop { 40% { transform: scale(1.1); } }
-  .emoRow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; flex: none; margin-top: 6px; }
-  .emoRow div { text-align: center; font-size: clamp(16px, 2.6vmin, 22px); border-radius: 8px; opacity: .3; padding: 2px 0; transition: opacity .2s, background .2s; }
-  .emoRow div span { display: block; font-size: 9px; font-weight: 700; }
+  .emoRow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; flex: none; margin-top: 4px; }
+  .emoRow div { text-align: center; font-size: clamp(13px, 2.6vmin, 22px); border-radius: 6px; opacity: .3; padding: 2px 0; transition: opacity .2s, background .2s; }
+  .emoRow div span { display: block; font-size: 9px; font-weight: 700; white-space: nowrap; }
   .emoRow div.on { opacity: 1; }
+  @container (max-width: 260px) { .emoRow div span { display: none; } }
 
   /* きもちの記録 */
-  .bars { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; flex: none; }
-  .bar { display: grid; grid-template-columns: 70px 1fr 36px; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
-  .track { height: 12px; background: var(--bg); border-radius: 999px; overflow: hidden; }
+  .bars { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 16px; flex: none; }
+  @container (max-width: 520px) { .bars { grid-template-columns: 1fr; } }
+  .bar { display: grid; grid-template-columns: 66px 1fr 32px; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .track { height: 10px; background: var(--bg); border-radius: 999px; overflow: hidden; }
   .fill { height: 100%; width: 0; border-radius: 999px; transition: width .4s; }
   .pct { text-align: right; color: var(--sub); font-variant-numeric: tabular-nums; }
-  .tlWrap { flex: 1; min-height: 14px; display: flex; flex-direction: column; justify-content: flex-end; margin-top: 6px; }
-  .timeline { height: clamp(14px, 3vmin, 26px); border-radius: 6px; overflow: hidden; background: var(--bg); }
+  .tlWrap { flex: 1; min-height: 12px; display: flex; flex-direction: column; justify-content: flex-end; margin-top: 4px; }
+  .timeline { height: clamp(12px, 3vmin, 24px); border-radius: 6px; overflow: hidden; background: var(--bg); flex: none; }
   .timeline svg { width: 100%; height: 100%; display: block; }
-  .tlLabel { display: flex; justify-content: space-between; font-size: 10px; color: var(--sub); margin-top: 2px; }
-
-  /* 視線の確かめ */
-  .calPrompt { flex: 1; min-height: 40px; border-radius: 12px; background: var(--bg); display: flex; align-items: center;
-               justify-content: center; gap: 10px; font-size: 13px; color: var(--sub); text-align: center; padding: 4px 8px; }
-  .calPrompt.active { background: #f3e6ff; color: var(--gaze); font-size: clamp(15px, 2.6vmin, 22px); font-weight: 800; }
-  .calPrompt .arrow { font-size: 1.9em; line-height: 1; }
-  table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; flex: none; margin-top: 4px; }
-  th, td { padding: 2px 4px; text-align: center; border-bottom: 1px solid var(--line); }
-  th { font-weight: 800; }
-  td.h { color: var(--sub); font-weight: 600; text-align: left; }
-  th.cur { background: #f3e6ff; color: var(--gaze); }
-  .calBtns { display: flex; gap: 6px; justify-content: center; flex: none; margin-top: 6px; }
+  .tlLabel { display: flex; justify-content: space-between; font-size: 9px; color: var(--sub); margin-top: 1px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>HuskyLens 2 かお・きもち・しせん</h1>
+  <h1><span class="hl">HuskyLens 2 </span>かお・きもち・しせん</h1>
   <span class="last" id="last"></span>
   <div class="spacer"></div>
   <span class="pill" id="status"><span id="statusText">未接続</span></span>
-  <button id="connectBtn">接続する</button>
+  <button id="connectBtn">接続</button>
   <button class="sub" id="demoBtn">デモ</button>
 </header>
 <div class="notice" id="notice"></div>
@@ -152,8 +157,8 @@
       <div class="g"><span>かたむき</span><div class="gt"><div class="gf" id="gfR"></div></div><span class="gv" id="gvR">—</span></div>
     </div>
     <div class="opts">
-      <label><input type="checkbox" id="flipX">左右を反対に</label>
-      <label><input type="checkbox" id="flipY">上下を反対に</label>
+      <label><input type="checkbox" id="flipX">左右反対</label>
+      <label><input type="checkbox" id="flipY">上下反対</label>
     </div>
   </section>
 
@@ -181,11 +186,10 @@
         <circle r="96" fill="#fbf6ff" stroke="#eadcf8" stroke-width="2"/>
         <line x1="-96" y1="0" x2="96" y2="0" stroke="#eadcf8" stroke-dasharray="4 5"/>
         <line x1="0" y1="-96" x2="0" y2="96" stroke="#eadcf8" stroke-dasharray="4 5"/>
-        <text x="0" y="-82" text-anchor="middle" font-size="11" fill="#a58bc0">上</text>
-        <text x="0" y="90" text-anchor="middle" font-size="11" fill="#a58bc0">下</text>
-        <text x="-86" y="4" text-anchor="middle" font-size="11" fill="#a58bc0">左</text>
-        <text x="86" y="4" text-anchor="middle" font-size="11" fill="#a58bc0">右</text>
-        <g id="calMarks"></g>
+        <text x="0" y="-82" text-anchor="middle" font-size="12" fill="#a58bc0">上</text>
+        <text x="0" y="91" text-anchor="middle" font-size="12" fill="#a58bc0">下</text>
+        <text x="-86" y="4" text-anchor="middle" font-size="12" fill="#a58bc0">左</text>
+        <text x="86" y="4" text-anchor="middle" font-size="12" fill="#a58bc0">右</text>
         <path d="M-70,0 Q0,-52 70,0 Q0,52 -70,0 Z" fill="#fff" stroke="#8a6db0" stroke-width="2.5"/>
         <g clip-path="url(#eyeClip)">
           <g id="iris"><circle r="22" fill="#7b5aa6"/><circle r="10" fill="#1d1426"/><circle cx="-6" cy="-7" r="4" fill="#fff"/></g>
@@ -195,7 +199,11 @@
       </svg>
     </div>
     <div class="big" id="gazeDir" style="color: var(--gaze)">—</div>
-    <div class="nums">角度 <b id="gazeA">—</b>　長さ <b id="gazeL">—</b>　<span id="gazeNote"></span></div>
+    <div class="nums">角度 <b id="gazeA">—</b>　長さ <b id="gazeL">—</b></div>
+    <div class="opts">
+      <label><input type="checkbox" id="gflipX">左右反対</label>
+      <label><input type="checkbox" id="gflipY">上下反対</label>
+    </div>
   </section>
 
   <!-- きもちの記録 -->
@@ -204,21 +212,7 @@
     <div class="bars" id="bars"></div>
     <div class="tlWrap">
       <div class="timeline"><svg id="tl" viewBox="0 0 600 26" preserveAspectRatio="none"></svg></div>
-      <div class="tlLabel"><span>60秒前</span><span>30秒前</span><span>いま</span></div>
-    </div>
-  </section>
-
-  <!-- 視線の確かめ -->
-  <section class="card" style="grid-area: cal">
-    <h2>視線の確かめ <span class="tag">A+B</span></h2>
-    <div class="calPrompt" id="calPrompt">正面・右・左・上・下を順に見ると、視線の向きが正しくなります</div>
-    <table>
-      <thead><tr id="calHead"></tr></thead>
-      <tbody><tr id="calA"></tr><tr id="calL"></tr></tbody>
-    </table>
-    <div class="calBtns">
-      <button class="small" id="calBtn">確かめをはじめる</button>
-      <button class="sub small" id="calClear">記録を消す</button>
+      <div class="tlLabel"><span>60秒前</span><span>いま</span></div>
     </div>
   </section>
 </main>
@@ -228,10 +222,8 @@
   'use strict';
   const UART_SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
   const $ = (id) => document.getElementById(id);
-  const enc = new TextEncoder();
   const dec = new TextDecoder();
-  let device = null, txChar = null, rxChar = null, rxBuffer = '';
-  let writeChain = Promise.resolve();
+  let device = null, txChar = null, rxBuffer = '';
   let demo = null;
 
   // ===== 表情（HuskyLens 2 の ID 1〜7）=====
@@ -245,57 +237,55 @@
     6: { name: '悲しみ',   face: '😢', color: '#4d8dff' },
     7: { name: '驚き',     face: '😲', color: '#ff8a3d' }
   };
-  const DIRS = { F: '正面', R: '右', L: '左', U: '上', D: '下' };
-  const DIR_ARROW = { F: '●', R: '→', L: '←', U: '↑', D: '↓' };
-  const DIR_SCREEN = { R: 0, U: 90, L: 180, D: 270 };   // 画面上の向き（右=0°、反時計回り）
 
   // ===== 保存する設定 =====
   const store = {
     get(k, d) { try { return JSON.parse(localStorage.getItem('hl2ble.' + k)) ?? d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('hl2ble.' + k, JSON.stringify(v)); } catch (e) {} }
   };
-  let cal = store.get('cal', {});                         // 視線の確かめ { R: {a, l, n}, ... }
   let zero = store.get('zero', { y: 0, p: 0, r: 0 });     // 顔の向きの「正面」
-  $('flipX').checked = store.get('flipX', false);
-  $('flipY').checked = store.get('flipY', false);
+  // 視線は、そのままだと画面と逆向きになるので、はじめから左右・上下とも反対にしておく
+  const FLIPS = { flipX: false, flipY: false, gflipX: true, gflipY: true };
+  for (const id in FLIPS) {
+    $(id).checked = store.get(id, FLIPS[id]);
+    $(id).addEventListener('change', () => { store.set(id, $(id).checked); renderFace(); renderGaze(); });
+  }
 
   // ===== ヘルパー =====
   function setStatus(text, cls) { $('statusText').textContent = text; $('status').className = 'pill ' + (cls || ''); }
   function notice(html) { const n = $('notice'); if (html) { n.innerHTML = html; n.classList.add('show'); } else n.classList.remove('show'); }
   function pop(el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-  const wrap180 = (d) => { d = ((d % 360) + 360) % 360; return d > 180 ? d - 360 : d; };
 
   // ===== 接続 =====
   const hasBluetooth = () => !!(navigator.bluetooth && navigator.bluetooth.requestDevice);
-  if (!hasBluetooth()) notice('このブラウザは Web Bluetooth に対応していません。iPad では <b>Bluefy</b> アプリで開いてください。（「デモ」で micro:bit なしでも動きを試せます）');
+  if (!hasBluetooth()) notice('Web Bluetooth に対応していません。iPad / iPhone では <b>Bluefy</b> アプリで開いてください。（「デモ」で micro:bit なしでも動きを試せます）');
   async function connect() {
-    if (!hasBluetooth()) { notice('Web Bluetooth が使えません。iPad では <b>Bluefy</b> で開いてください。'); return; }
+    if (!hasBluetooth()) { notice('Web Bluetooth が使えません。<b>Bluefy</b> で開いてください。'); return; }
     stopDemo();
     try {
-      setStatus('micro:bit を選んでください…', 'busy');
+      setStatus('micro:bit を選択…', 'busy');
       device = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'BBC micro:bit' }], optionalServices: [UART_SERVICE] });
       device.addEventListener('gattserverdisconnected', onDisconnected);
       setStatus('接続中…', 'busy');
       const server = await device.gatt.connect();
       const service = await server.getPrimaryService(UART_SERVICE);
-      txChar = null; rxChar = null;
+      txChar = null;
       for (const c of await service.getCharacteristics()) {
         if (c.properties.notify || c.properties.indicate) txChar = c;
-        else if (c.properties.write || c.properties.writeWithoutResponse) rxChar = c;
       }
       if (!txChar) throw new Error('UART の受信キャラクタリスティックが見つかりません');
       txChar.addEventListener('characteristicvaluechanged', onData);
       await txChar.startNotifications();
       rxBuffer = '';
-      setStatus((device.name || 'micro:bit').replace('BBC micro:bit', '').trim() || '接続しました', 'on');
-      $('connectBtn').textContent = '切断する';
+      setStatus((device.name || '').replace('BBC micro:bit', '').replace(/[\[\]]/g, '').trim() || '接続中', 'on');
+      $('connectBtn').textContent = '切断';
       notice('');
     } catch (e) {
       const msg = (e && e.message) ? e.message : String(e);
       if (e && e.name === 'NotFoundError') setStatus('未接続', '');
       else {
-        setStatus('接続できませんでした', '');
+        setStatus('接続できません', '');
         notice('接続できませんでした：' + msg + '<br>micro:bit の電源・プログラム（No Pairing 設定）を確かめ、リセットボタンを押してからもう一度試してください。');
       }
       if (device && device.gatt.connected) device.gatt.disconnect();
@@ -304,25 +294,12 @@
   }
   function onDisconnected() {
     setStatus('切断されました', '');
-    $('connectBtn').textContent = '接続する';
-    txChar = null; rxChar = null; device = null;
+    $('connectBtn').textContent = '接続';
+    txChar = null; device = null;
   }
   $('connectBtn').addEventListener('click', () => { if (device && device.gatt.connected) device.gatt.disconnect(); else connect(); });
 
-  // ===== 送信 =====
-  function sendLine(text) {
-    if (demo) { demoCommand(text); return; }
-    if (!rxChar) { notice('micro:bit とつながっていません。「接続する」を押してください。'); return; }
-    const data = enc.encode(text + '\n');
-    writeChain = writeChain.then(async () => {
-      for (let i = 0; i < data.length; i += 20) await rxChar.writeValue(data.slice(i, i + 20));
-    }).catch((e) => notice('送信エラー: ' + e.message));
-  }
-  $('calBtn').addEventListener('click', () => sendLine('CAL'));
-  $('calClear').addEventListener('click', () => { cal = {}; store.set('cal', cal); renderCal(); renderGaze(); });
-
   // ===== 受信 =====
-  let rate = 0;
   function onData(ev) {
     const v = ev.target.value;
     rxBuffer += dec.decode(new Uint8Array(v.buffer, v.byteOffset, v.byteLength), { stream: true });
@@ -336,23 +313,17 @@
   }
   const S = { faceOk: 0, y: 0, p: 0, r: 0, emo: -1, gazeOk: 0, a: 0, l: 0 };
   function handleLine(line) {
-    rate++;
     $('last').textContent = line;
     const p = line.split(',');
-    if (p[0] === 'H' && p.length >= 9) {
-      const n = p.slice(1).map(Number);
-      S.faceOk = n[0]; S.y = n[1]; S.p = n[2]; S.r = n[3];
-      onEmotion(n[4]);
-      S.gazeOk = n[5]; S.a = n[6]; S.l = n[7];
-      renderFace(); renderGaze();
-    } else if (p[0] === 'C') {
-      onCal(p);
-    }
+    if (p[0] !== 'H' || p.length < 9) return;
+    const n = p.slice(1).map(Number);
+    S.faceOk = n[0]; S.y = n[1]; S.p = n[2]; S.r = n[3];
+    onEmotion(n[4]);
+    S.gazeOk = n[5]; S.a = n[6]; S.l = n[7];
+    renderFace(); renderGaze();
   }
 
   // ===== 顔の向き =====
-  // HuskyLens の左右（yaw）・上下（pitch）・かたむき（roll）を「画面で見た向き」に直す。
-  // ＋の向きが分からないので、「左右を反対に」「上下を反対に」で合わせる。
   function faceView() {
     const fx = $('flipX').checked ? -1 : 1, fy = $('flipY').checked ? -1 : 1;
     return { y: (S.y - zero.y) * fx, p: (S.p - zero.p) * fy, r: (S.r - zero.r) * fx };
@@ -373,8 +344,7 @@
     }
     head.style.opacity = 1; $('noFace').style.display = 'none';
     const v = faceView();
-    const y = clamp(v.y, -70, 70), p = clamp(v.p, -60, 60);
-    const sy = Math.sin(y * Math.PI / 180), sp = Math.sin(p * Math.PI / 180);
+    const sy = Math.sin(clamp(v.y, -70, 70) * Math.PI / 180), sp = Math.sin(clamp(v.p, -60, 60) * Math.PI / 180);
     // 顔のパーツを動かして、首をふった・うなずいたように見せる
     $('feat').setAttribute('transform', 'translate(' + (sy * 40).toFixed(1) + ',' + (-sp * 34).toFixed(1) + ')');
     $('nose').setAttribute('transform', 'translate(' + (sy * 10).toFixed(1) + ',' + (-sp * 6).toFixed(1) + ')');
@@ -396,7 +366,6 @@
     zero = { y: S.y, p: S.p, r: S.r }; store.set('zero', zero); notice(''); renderFace();
   });
   $('zeroBtn').addEventListener('dblclick', () => { zero = { y: 0, p: 0, r: 0 }; store.set('zero', zero); renderFace(); });
-  ['flipX', 'flipY'].forEach((id) => $(id).addEventListener('change', () => { store.set(id, $(id).checked); renderFace(); }));
 
   // ===== 表情 =====
   const emoHist = [];
@@ -454,109 +423,45 @@
   }
 
   // ===== 視線 =====
-  function calReady() { return ['R', 'L', 'U', 'D'].every((k) => cal[k] && cal[k].n > 0); }
-  // 角度・長さを、画面の向き（右=0°、反時計回り）と強さ（0〜1）に直す。確かめずみなら、その記録で合わせる。
-  function toScreen(a, l) {
-    if (!calReady()) return { ang: a, r: clamp(l / 120, 0, 1) };
-    const pts = ['R', 'U', 'L', 'D'].map((k) => ({ a: cal[k].a, s: DIR_SCREEN[k] })).sort((x, y) => x.a - y.a);
-    let ang = a;
-    for (let i = 0; i < pts.length; i++) {
-      const p = pts[i], q = pts[(i + 1) % pts.length];
-      const span = ((q.a - p.a) + 360) % 360 || 360;
-      const off = ((a - p.a) + 360) % 360;
-      if (off <= span) { ang = p.s + wrap180(q.s - p.s) * (off / span); break; }
-    }
-    const f = cal.F && cal.F.n > 0 ? cal.F.l : 0;
-    const ref = ['R', 'L', 'U', 'D'].reduce((s, k) => s + cal[k].l, 0) / 4;
-    const r = ref - f > 5 ? clamp((l - f) / (ref - f), 0, 1) : clamp(l / Math.max(ref, 1), 0, 1);
-    return { ang, r };
-  }
-  function dirLabel(a, l, scr) {
-    const keys = Object.keys(DIRS).filter((k) => cal[k] && cal[k].n > 0);
-    if (keys.length >= 4) {
-      const vx = l * Math.cos(a * Math.PI / 180), vy = l * Math.sin(a * Math.PI / 180);
-      let best = null, bd = Infinity;
-      for (const k of keys) {
-        const c = cal[k];
-        const d = Math.hypot(vx - c.l * Math.cos(c.a * Math.PI / 180), vy - c.l * Math.sin(c.a * Math.PI / 180));
-        if (d < bd) { bd = d; best = k; }
-      }
-      return best;
-    }
-    if (scr.r < 0.25) return 'F';
-    const s = ((scr.ang % 360) + 360) % 360;
-    return s < 45 || s >= 315 ? 'R' : s < 135 ? 'U' : s < 225 ? 'L' : 'D';
-  }
+  // 角度（0〜359°）と長さを、画面の向きと強さ（0〜1）に直す。「左右反対」「上下反対」で向きを合わせる。
   const trail = [];
   function renderGaze() {
     const iris = $('iris'), ar = $('gazeArrow');
     if (!S.gazeOk) {
       iris.setAttribute('transform', ''); ar.style.opacity = 0;
       $('gazeDir').textContent = '視線が見えない';
-      $('gazeA').textContent = '—'; $('gazeL').textContent = '—'; $('gazeNote').textContent = '';
+      $('gazeA').textContent = '—'; $('gazeL').textContent = '—';
       return;
     }
-    const scr = toScreen(S.a, S.l);
-    const rad = scr.ang * Math.PI / 180, ux = Math.cos(rad), uy = -Math.sin(rad);
-    iris.setAttribute('transform', 'translate(' + (ux * scr.r * 36).toFixed(1) + ',' + (uy * scr.r * 20).toFixed(1) + ')');
-    const len = 24 + scr.r * 66;
-    ar.style.opacity = scr.r < 0.08 ? 0 : 1;
+    const fx = $('gflipX').checked ? -1 : 1, fy = $('gflipY').checked ? -1 : 1;
+    const rad = S.a * Math.PI / 180;
+    const ux = Math.cos(rad) * fx, uy = -Math.sin(rad) * fy;   // 画面は y が下向き
+    const r = clamp(S.l / 120, 0, 1);
+    iris.setAttribute('transform', 'translate(' + (ux * r * 36).toFixed(1) + ',' + (uy * r * 20).toFixed(1) + ')');
+    const len = 24 + r * 66;
+    ar.style.opacity = r < 0.08 ? 0 : 1;
     ar.setAttribute('x2', (ux * len).toFixed(1)); ar.setAttribute('y2', (uy * len).toFixed(1));
-    trail.push({ x: ux * scr.r * 84, y: uy * scr.r * 84 });
+    trail.push({ x: ux * r * 84, y: uy * r * 84 });
     if (trail.length > 40) trail.shift();
     $('trail').innerHTML = trail.map((p, i) => '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) +
       '" r="3.5" fill="#c25cff" opacity="' + ((i + 1) / trail.length * 0.5).toFixed(2) + '"/>').join('');
-    const k = dirLabel(S.a, S.l, scr);
-    $('gazeDir').textContent = k === 'F' ? '正面を見ている' : DIRS[k] + 'を見ている';
+    let t;
+    if (r < 0.25) t = '正面';
+    else if (Math.abs(ux) >= Math.abs(uy)) t = ux > 0 ? '右' : '左';
+    else t = uy < 0 ? '上' : '下';
+    $('gazeDir').textContent = t + 'を見ている';
     $('gazeA').textContent = S.a + '°'; $('gazeL').textContent = S.l;
-    $('gazeNote').textContent = calReady() ? '（確かめずみ）' : '（確かめ前：目安）';
-  }
-
-  // ===== 視線の確かめ =====
-  let calCur = null;
-  function onCal(p) {
-    const box = $('calPrompt');
-    if (p[1] === 'S') { calCur = null; box.className = 'calPrompt active'; box.textContent = '確かめをはじめます…'; }
-    else if (p[1] === 'P') {
-      calCur = p[2]; box.className = 'calPrompt active';
-      box.innerHTML = '<span class="arrow">' + DIR_ARROW[calCur] + '</span><span>' + DIRS[calCur] + 'を見てください</span>';
-    } else if (p[1] === 'R') {
-      cal[p[2]] = { a: Number(p[3]), l: Number(p[4]), n: Number(p[5]) };
-      store.set('cal', cal);
-    } else if (p[1] === 'E') {
-      calCur = null; box.className = 'calPrompt';
-      box.textContent = calReady() ? '✓ 確かめ終わり！ 視線の向きがこの人に合いました' : '見えなかった向きがあります。もう一度どうぞ';
-    }
-    renderCal();
-  }
-  function renderCal() {
-    const ks = Object.keys(DIRS);
-    $('calHead').innerHTML = '<th></th>' + ks.map((k) => '<th class="' + (k === calCur ? 'cur' : '') + '">' + DIR_ARROW[k] + DIRS[k] + '</th>').join('');
-    $('calA').innerHTML = '<td class="h">角度</td>' + ks.map((k) => '<td>' + (cal[k] && cal[k].n ? cal[k].a + '°' : '—') + '</td>').join('');
-    $('calL').innerHTML = '<td class="h">長さ</td>' + ks.map((k) => '<td>' + (cal[k] && cal[k].n ? cal[k].l : '—') + '</td>').join('');
-    const marks = [];
-    if (calReady()) {
-      for (const k of ks) {
-        const c = cal[k];
-        if (!c || !c.n) continue;
-        const s = toScreen(c.a, c.l);
-        marks.push('<circle cx="' + (Math.cos(s.ang * Math.PI / 180) * s.r * 84).toFixed(1) + '" cy="' +
-          (-Math.sin(s.ang * Math.PI / 180) * s.r * 84).toFixed(1) + '" r="8" fill="none" stroke="#c25cff" stroke-dasharray="3 3"/>');
-      }
-    }
-    $('calMarks').innerHTML = marks.join('');
   }
 
   // ===== デモ =====
-  let demoT = 0, demoEmo = 5, demoCal = false;
+  let demoT = 0, demoEmo = 5;
   function startDemo() {
     if (device && device.gatt.connected) device.gatt.disconnect();
     setStatus('デモ中', 'on');
-    $('demoBtn').textContent = 'デモを止める';
+    $('demoBtn').textContent = '停止';
     notice('');
     demo = setInterval(() => {
       demoT += 1;
-      if (demoCal) return;
       if (demoT % 16 === 0) demoEmo = 1 + Math.floor(Math.random() * 7);
       const face = (demoT % 120) < 108 ? 1 : 0;
       const yaw = Math.round(40 * Math.sin(demoT / 9)), pitch = Math.round(20 * Math.sin(demoT / 13)), roll = Math.round(12 * Math.sin(demoT / 17));
@@ -566,24 +471,14 @@
   }
   function stopDemo() {
     if (!demo) return;
-    clearInterval(demo); demo = null; demoCal = false;
+    clearInterval(demo); demo = null;
     setStatus('未接続', '');
     $('demoBtn').textContent = 'デモ';
   }
-  function demoCommand(cmd) {
-    if (cmd !== 'CAL' || demoCal) return;
-    const seq = [['F', 0, 15], ['R', 350, 95], ['L', 170, 92], ['U', 85, 70], ['D', 265, 75]];
-    const steps = [() => handleLine('C,S')];
-    for (const [k, a, l] of seq) { steps.push(() => handleLine('C,P,' + k)); steps.push(() => handleLine('C,R,' + k + ',' + a + ',' + l + ',28')); }
-    steps.push(() => { handleLine('C,E'); demoCal = false; });
-    demoCal = true;
-    steps.forEach((f, i) => setTimeout(() => { if (demo) f(); }, i * 1200));
-  }
   $('demoBtn').addEventListener('click', () => (demo ? stopDemo() : startDemo()));
 
-  // ===== 定期更新 =====
-  setInterval(() => { renderEmoStats(); $('last').title = rate + ' 行/秒'; rate = 0; }, 1000);
-  renderCal(); renderFace(); renderGaze(); renderEmoStats();
+  setInterval(renderEmoStats, 1000);
+  renderFace(); renderGaze(); renderEmoStats();
 })();
 </script>
 </body>

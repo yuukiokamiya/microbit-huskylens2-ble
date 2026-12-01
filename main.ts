@@ -1,5 +1,5 @@
 /**
- * HuskyLens 2 の「顔の向き・表情・視線」を micro:bit から iPad（Bluefy）へ BLE で送るプログラム
+ * HuskyLens 2 の「顔の向き・表情・視線」を micro:bit から iPad / iPhone（Bluefy）へ BLE で送るプログラム
  * （HUSKYLENS 2 ファームウェア 1.4.2）
  *
  * 必要なもの
@@ -14,72 +14,9 @@
  *       顔あり / 視線あり: 1 か 0
  *       左右（yaw）・上下（pitch）・かたむき（roll）: 顔の向きの角度（度）
  *       表情ID: 0=なし, 1=怒り 2=嫌悪 3=恐れ 4=喜び 5=ふつう 6=悲しみ 7=驚き
- *   C,S / C,E     … 視線の確かめ 開始 / 終了
- *   C,P,向き      … 「この向きを見て」の合図（向き: F=正面 R=右 L=左 U=上 D=下）
- *   C,R,向き,角度,長さ,回数 … その向きを見ていたときの視線の角度と長さ（平均）
- *
- * iPad → micro:bit
- *   CAL（＝A+Bボタン）… 視線の確かめ
- *
- * 視線の確かめは pending に入れておき、「ずっと」の中で実行する。
- * （HuskyLens との I2C 通信が同時に2つ走って混ざらないようにするため）
+ *       角度・長さ: 視線を投影した角度（0〜359°）と長さ
  */
 
-// 視線の確かめ: 3秒見てもらい、その間の角度（平均）と長さ（平均）を記録して iPad に送る
-function measureGaze (label: string, code: string, arrow: number) {
-    if (arrow < 0) {
-        basic.showIcon(IconNames.SmallDiamond)
-    } else {
-        basic.showArrow(arrow)
-    }
-    send("C,P," + code)
-    huskylens2.clearText()
-    huskylens2.showText(
-    huskylens2.setRGB(255, 255, 0),
-    huskylens2.FontSize.Font24,
-    10,
-    10,
-    "" + label + "を見てください"
-    )
-    basic.pause(2000)
-    sx = 0
-    sy = 0
-    sl = 0
-    n = 0
-    t0 = control.millis()
-    while (control.millis() - t0 < 3000) {
-        huskylens2.requestEyeGazeData()
-        if (huskylens2.eyeGazeDetected()) {
-            a = huskylens2.nearestEyeGaze(huskylens2.EyeGazeProperty.Angle)
-            l = huskylens2.nearestEyeGaze(huskylens2.EyeGazeProperty.Length)
-            // 角度は 0°と360°がつながっているので、cos と sin で平均する
-            sx += Math.cos(a * Math.PI / 180)
-            sy += Math.sin(a * Math.PI / 180)
-            sl += l
-            n += 1
-        }
-        basic.pause(100)
-    }
-    avgA = -1
-    avgL = -1
-    if (n > 0) {
-        avgA = Math.round(Math.atan2(sy, sx) * 180 / Math.PI)
-        if (avgA < 0) {
-            avgA += 360
-        }
-        avgL = Math.round(sl / n)
-    }
-    serial.writeLine("CAL " + code + " angle=" + avgA + " length=" + avgL + " n=" + n)
-    send("C,R," + code + "," + avgA + "," + avgL + "," + n)
-    huskylens2.showText(
-    huskylens2.setRGB(0, 255, 255),
-    huskylens2.FontSize.Font24,
-    10,
-    40,
-    "" + label + ": " + avgA + "度 " + avgL
-    )
-    basic.pause(1500)
-}
 // つながっているときだけ iPad に1行送る
 function send (text: string) {
     if (connected) {
@@ -131,30 +68,6 @@ function emotionName (id: number) {
     }
     return "-"
 }
-// 視線の確かめ（正面・右・左・上・下）
-function calibrateGaze () {
-    serial.writeLine("CAL start")
-    send("C,S")
-    measureGaze("正面", "F", -1)
-    measureGaze("右", "R", ArrowNames.East)
-    measureGaze("左", "L", ArrowNames.West)
-    measureGaze("上", "U", ArrowNames.North)
-    measureGaze("下", "D", ArrowNames.South)
-    serial.writeLine("CAL end")
-    send("C,E")
-    huskylens2.clearText()
-    lastScreen = ""
-    lastEmotion = -1
-}
-input.onButtonPressed(Button.AB, function () {
-    pending = "CAL"
-})
-bluetooth.onUartDataReceived(serial.delimiters(Delimiters.NewLine), function () {
-    msg = bluetooth.uartReadUntil(serial.delimiters(Delimiters.NewLine))
-    if (msg == "CAL") {
-        pending = msg
-    }
-})
 bluetooth.onBluetoothConnected(function () {
     connected = true
     basic.showIcon(IconNames.Yes)
@@ -235,7 +148,6 @@ function update () {
     }
     serial.writeLine("face=" + faceOk + " yaw=" + yaw + " pitch=" + pitch + " roll=" + roll + " emotion=" + emotionId + " gaze=" + gazeAngle + "," + gazeLength + " t=" + control.millis())
 }
-let msg = ""
 let lastDraw = 0
 let gazeText = ""
 let gazeLength = 0
@@ -249,16 +161,6 @@ let pitch = 0
 let yaw = 0
 let faceOk = 0
 let lastScreen = ""
-let avgL = 0
-let avgA = 0
-let n = 0
-let sl = 0
-let sy = 0
-let sx = 0
-let l = 0
-let a = 0
-let t0 = 0
-let pending = ""
 let connected = false
 let lastEmotion = -1
 // BLE の UART サービスを始めて、自分の名前（5文字）を出す → iPad で同じ名前を選ぶ
@@ -270,11 +172,6 @@ huskylens2.setMultiAlgorithm3(huskylens2.Algorithm.AlgorithmFaceOrientation, hus
 huskylens2.setMultiAlgorithmRatio3(1, 1, 1)
 basic.showIcon(IconNames.Diamond)
 basic.forever(function () {
-    if (pending == "CAL") {
-        pending = ""
-        calibrateGaze()
-    } else {
-        update()
-    }
+    update()
     basic.pause(100)
 })
