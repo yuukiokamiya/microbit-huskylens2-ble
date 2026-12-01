@@ -1,0 +1,26 @@
+{
+    "name": "huskylens2-ble",
+    "version": "0.0.1",
+    "description": "HuskyLens 2 face / emotion / gaze -> micro:bit -> iPad (Bluefy) over BLE UART",
+    "dependencies": {
+        "core": "*",
+        "bluetooth": "*",
+        "huskylens2": "github:yuukiokamiya/pxt-DFRobot_HuskyLensV2#v1.3.0"
+    },
+    "files": [
+        "main.ts",
+        "README.md"
+    ],
+    "preferredEditor": "tsprj",
+    "yotta": {
+        "config": {
+            "microbit-dal": {
+                "bluetooth": {
+                    "open": 1,
+                    "whitelist": 0,
+                    "security_level": null
+                }
+            }
+        }
+    }
+}
