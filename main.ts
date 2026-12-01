@@ -1,5 +1,5 @@
 /**
- * HuskyLens 2 の「顔認識・表情・視線」を micro:bit から iPad（Bluefy）へ BLE で送るプログラム
+ * HuskyLens 2 の「顔の向き・表情・視線」を micro:bit から iPad（Bluefy）へ BLE で送るプログラム
  * （HUSKYLENS 2 ファームウェア 1.4.2）
  *
  * 必要なもの
@@ -9,20 +9,19 @@
  *     （このリポジトリを MakeCode の「読み込む」→「URL から読み込む」で開けば、設定ずみ）
  *
  * micro:bit → iPad（1行＝1メッセージ）
- *   H,顔ID,表情ID,視線あり,角度,長さ   … 読み取るたびに送る（例: H,1,4,1,315,82）
- *       顔ID: -1=顔なし, 0=しらない人, 1以上=学習した顔
+ *   H,顔あり,左右,上下,かたむき,表情ID,視線あり,角度,長さ … 読み取るたびに送る
+ *       例: H,1,-12,5,3,4,1,315,82
+ *       顔あり / 視線あり: 1 か 0
+ *       左右（yaw）・上下（pitch）・かたむき（roll）: 顔の向きの角度（度）
  *       表情ID: 0=なし, 1=怒り 2=嫌悪 3=恐れ 4=喜び 5=ふつう 6=悲しみ 7=驚き
- *       視線あり: 1 か 0
- *   L,ID          … 顔を学習した
- *   X             … 学習した顔を全部忘れた
  *   C,S / C,E     … 視線の確かめ 開始 / 終了
  *   C,P,向き      … 「この向きを見て」の合図（向き: F=正面 R=右 L=左 U=上 D=下）
- *   C,R,向き,角度,長さ,回数 … その向きを見ていたときの角度と長さ（平均）
+ *   C,R,向き,角度,長さ,回数 … その向きを見ていたときの視線の角度と長さ（平均）
  *
  * iPad → micro:bit
- *   LEARN（＝Aボタン） / FORGET（＝Bボタン） / CAL（＝A+Bボタン）
+ *   CAL（＝A+Bボタン）… 視線の確かめ
  *
- * ボタンや iPad からの命令は pending に入れておき、「ずっと」の中で順番に実行する。
+ * 視線の確かめは pending に入れておき、「ずっと」の中で実行する。
  * （HuskyLens との I2C 通信が同時に2つ走って混ざらないようにするため）
  */
 
@@ -132,45 +131,27 @@ function emotionName (id: number) {
     }
     return "-"
 }
-// pending に入っている命令を1つ実行する
-function runCommand (cmd: string) {
-    if (cmd == "LEARN") {
-        huskylens2.learnObjectAtCenter(huskylens2.AlgorithmLearnObjectAtCenter.AlgorithmFaceRecognition)
-        learnedId = huskylens2.getLearnedId()
-        send("L," + learnedId)
-        basic.showString("L" + learnedId)
-    } else if (cmd == "FORGET") {
-        huskylens2.forgetAllIds(huskylens2.Algorithm.AlgorithmFaceRecognition)
-        send("X")
-        basic.showIcon(IconNames.No)
-        basic.pause(500)
-    } else if (cmd == "CAL") {
-        serial.writeLine("CAL start")
-        send("C,S")
-        measureGaze("正面", "F", -1)
-        measureGaze("右", "R", ArrowNames.East)
-        measureGaze("左", "L", ArrowNames.West)
-        measureGaze("上", "U", ArrowNames.North)
-        measureGaze("下", "D", ArrowNames.South)
-        serial.writeLine("CAL end")
-        send("C,E")
-        huskylens2.clearText()
-        lastScreen = ""
-    }
+// 視線の確かめ（正面・右・左・上・下）
+function calibrateGaze () {
+    serial.writeLine("CAL start")
+    send("C,S")
+    measureGaze("正面", "F", -1)
+    measureGaze("右", "R", ArrowNames.East)
+    measureGaze("左", "L", ArrowNames.West)
+    measureGaze("上", "U", ArrowNames.North)
+    measureGaze("下", "D", ArrowNames.South)
+    serial.writeLine("CAL end")
+    send("C,E")
+    huskylens2.clearText()
+    lastScreen = ""
     lastEmotion = -1
 }
-input.onButtonPressed(Button.A, function () {
-    pending = "LEARN"
-})
-input.onButtonPressed(Button.B, function () {
-    pending = "FORGET"
-})
 input.onButtonPressed(Button.AB, function () {
     pending = "CAL"
 })
 bluetooth.onUartDataReceived(serial.delimiters(Delimiters.NewLine), function () {
     msg = bluetooth.uartReadUntil(serial.delimiters(Delimiters.NewLine))
-    if (msg == "LEARN" || msg == "FORGET" || msg == "CAL") {
+    if (msg == "CAL") {
         pending = msg
     }
 })
@@ -184,20 +165,19 @@ bluetooth.onBluetoothDisconnected(function () {
     basic.showIcon(IconNames.Diamond)
     lastEmotion = -1
 })
-// 顔・表情・視線を1回読んで、LED・画面・シリアル・iPad に出す
+// 顔の向き・表情・視線を1回読んで、LED・画面・シリアル・iPad に出す
 function update () {
-    // 1. 顔認識: だれか（学習した顔なら ID 1 以上）
-    huskylens2.getResultFaceRecognition()
-    if (huskylens2.availableFaceRecognition()) {
-        faceId = huskylens2.cachedCenterResult(huskylens2.BasePropertyId.Id)
-        if (faceId > 0) {
-            who = "ID" + faceId
-        } else {
-            who = "しらない人"
-        }
+    // 1. 顔の向き: 左右（yaw）・上下（pitch）・かたむき（roll）の角度
+    huskylens2.requestFaceOrientationData()
+    faceOk = 0
+    if (huskylens2.faceOrientationDetected()) {
+        faceOk = 1
+        yaw = huskylens2.nearestFaceOrientation(huskylens2.FaceOrientationProperty.Yaw)
+        pitch = huskylens2.nearestFaceOrientation(huskylens2.FaceOrientationProperty.Pitch)
+        roll = huskylens2.nearestFaceOrientation(huskylens2.FaceOrientationProperty.Roll)
+        faceText = "" + yaw + " / " + pitch + " / " + roll
     } else {
-        faceId = -1
-        who = "-"
+        faceText = "-"
     }
     // 2. 表情: ID 1〜7
     huskylens2.getResultEmotionRecognition()
@@ -218,8 +198,8 @@ function update () {
     } else {
         gazeText = "-"
     }
-    // iPad へ（英数字だけの短い1行にする）
-    send("H," + faceId + "," + emotionId + "," + gazeOk + "," + gazeAngle + "," + gazeLength)
+    // iPad へ（英数字だけの1行にする）
+    send("H," + faceOk + "," + yaw + "," + pitch + "," + roll + "," + emotionId + "," + gazeOk + "," + gazeAngle + "," + gazeLength)
     // LED: 表情が変わったときだけアイコンを変える
     if (emotionId != lastEmotion) {
         showEmotionIcon(emotionId)
@@ -227,14 +207,14 @@ function update () {
     }
     // HuskyLens の画面: 内容が変わっていて、前に書いてから1秒以上たったときだけ書き直す
     // （文字の書き込みは通信に時間がかかるので、毎回やると全体が遅くなる）
-    if ("" + who + feeling + gazeText != lastScreen && control.millis() - lastDraw > 1000) {
+    if ("" + faceText + feeling + gazeText != lastScreen && control.millis() - lastDraw > 1000) {
         huskylens2.clearText()
         huskylens2.showText(
         huskylens2.setRGB(255, 255, 0),
         huskylens2.FontSize.Font24,
         10,
         10,
-        "だれ: " + who
+        "向き: " + faceText
         )
         huskylens2.showText(
         huskylens2.setRGB(0, 255, 255),
@@ -250,14 +230,12 @@ function update () {
         70,
         "視線: " + gazeText
         )
-        lastScreen = "" + who + feeling + gazeText
+        lastScreen = "" + faceText + feeling + gazeText
         lastDraw = control.millis()
     }
-    serial.writeLine("face=" + faceId + " emotion=" + emotionId + " gaze=" + gazeAngle + "," + gazeLength + " t=" + control.millis())
+    serial.writeLine("face=" + faceOk + " yaw=" + yaw + " pitch=" + pitch + " roll=" + roll + " emotion=" + emotionId + " gaze=" + gazeAngle + "," + gazeLength + " t=" + control.millis())
 }
-let cmd = ""
 let msg = ""
-let learnedId = 0
 let lastDraw = 0
 let gazeText = ""
 let gazeLength = 0
@@ -265,8 +243,11 @@ let gazeAngle = 0
 let gazeOk = 0
 let feeling = ""
 let emotionId = 0
-let who = ""
-let faceId = 0
+let faceText = ""
+let roll = 0
+let pitch = 0
+let yaw = 0
+let faceOk = 0
 let lastScreen = ""
 let avgL = 0
 let avgA = 0
@@ -283,16 +264,15 @@ let lastEmotion = -1
 // BLE の UART サービスを始めて、自分の名前（5文字）を出す → iPad で同じ名前を選ぶ
 bluetooth.startUartService()
 basic.showString(control.deviceName())
-// HuskyLens 2 とつなぎ、3つのアルゴリズムを同時に動かす
+// HuskyLens 2 とつなぎ、3つのアルゴリズム（顔の向き・表情・視線）を同時に動かす
 huskylens2.I2CInit()
-huskylens2.setMultiAlgorithm3(huskylens2.Algorithm.AlgorithmFaceRecognition, huskylens2.Algorithm.AlgorithmEmotionRecognition, huskylens2.Algorithm.AlgorithmGazeRecognition)
+huskylens2.setMultiAlgorithm3(huskylens2.Algorithm.AlgorithmFaceOrientation, huskylens2.Algorithm.AlgorithmEmotionRecognition, huskylens2.Algorithm.AlgorithmGazeRecognition)
 huskylens2.setMultiAlgorithmRatio3(1, 1, 1)
 basic.showIcon(IconNames.Diamond)
 basic.forever(function () {
-    if (pending != "") {
-        cmd = pending
+    if (pending == "CAL") {
         pending = ""
-        runCommand(cmd)
+        calibrateGaze()
     } else {
         update()
     }
